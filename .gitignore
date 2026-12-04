@@ -23,3 +23,6 @@ out/
 public/*.pmtiles
 
 .deploy-locked
+
+# non-slop render screenshots
+non-slop-shots/

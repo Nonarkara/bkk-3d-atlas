@@ -1,0 +1,115 @@
+{
+  "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
+  "created": "2026-12-04",
+  "tool": "non-slop",
+  "entries": [
+    {
+      "key": "accent-border-card@public/style.css",
+      "rule": "accent-border-card",
+      "file": "public/style.css",
+      "severity": "P2"
+    },
+    {
+      "key": "default-purple@public/app.js",
+      "rule": "default-purple",
+      "file": "public/app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@public/building-colors.js",
+      "rule": "default-purple",
+      "file": "public/building-colors.js",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@public/style.css",
+      "rule": "default-purple",
+      "file": "public/style.css",
+      "severity": "P1"
+    },
+    {
+      "key": "eyebrow-caps@public/labs/paper.css",
+      "rule": "eyebrow-caps",
+      "file": "public/labs/paper.css",
+      "severity": "P2"
+    },
+    {
+      "key": "eyebrow-caps@public/style.css",
+      "rule": "eyebrow-caps",
+      "file": "public/style.css",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@assets/hero.png",
+      "rule": "heavy-image",
+      "file": "assets/hero.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@assets/manga.jpg",
+      "rule": "heavy-image",
+      "file": "assets/manga.jpg",
+      "severity": "P2"
+    },
+    {
+      "key": "img-alt@public/app.js",
+      "rule": "img-alt",
+      "file": "public/app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "img-alt@scripts/smoke-atlas-api.mjs",
+      "rule": "img-alt",
+      "file": "scripts/smoke-atlas-api.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "img-alt@scripts/test-heritage-popup.mjs",
+      "rule": "img-alt",
+      "file": "scripts/test-heritage-popup.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "img-alt@scripts/verify-local.mjs",
+      "rule": "img-alt",
+      "file": "scripts/verify-local.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "lang-th@public/labs/index.html",
+      "rule": "lang-th",
+      "file": "public/labs/index.html",
+      "severity": "P2"
+    },
+    {
+      "key": "lang-th@public/labs/paper/index.html",
+      "rule": "lang-th",
+      "file": "public/labs/paper/index.html",
+      "severity": "P2"
+    },
+    {
+      "key": "lang-th@public/labs/paper/shophouses/theses.html",
+      "rule": "lang-th",
+      "file": "public/labs/paper/shophouses/theses.html",
+      "severity": "P2"
+    },
+    {
+      "key": "shadow-everything@public/style.css",
+      "rule": "shadow-everything",
+      "file": "public/style.css",
+      "severity": "P1"
+    },
+    {
+      "key": "type-scale@public/labs/paper.css",
+      "rule": "type-scale",
+      "file": "public/labs/paper.css",
+      "severity": "P2"
+    },
+    {
+      "key": "viewport@scripts/icon-lab.html",
+      "rule": "viewport",
+      "file": "scripts/icon-lab.html",
+      "severity": "P1"
+    }
+  ]
+}

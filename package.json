@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Bangkok 3D atlas \u2014 in-browser viewer with quick-jump to historic cores, on Cloudflare Workers. Reusable 3D building data for Chula/UNL and other dashboards.",
+  "description": "Bangkok 3D atlas — in-browser viewer with quick-jump to historic cores, on Cloudflare Workers. Reusable 3D building data for Chula/UNL and other dashboards.",
   "scripts": {
     "test": "node --test scripts/test-*.mjs",
     "dev": "wrangler dev",
@@ -26,7 +26,9 @@
     "phone-qa": "node scripts/phone-qa.mjs",
     "smoke": "node scripts/smoke-atlas-api.mjs",
     "release": "bash scripts/deploy-live.sh",
-    "stamp": "node scripts/stamp-build-id.mjs"
+    "stamp": "node scripts/stamp-build-id.mjs",
+    "check:slop": "node .non-slop/bin/non-slop.mjs scan . --baseline non-slop-baseline.json --fail-on=P1",
+    "check": "npm run check:slop"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261113.1",
