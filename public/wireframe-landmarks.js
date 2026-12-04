@@ -260,6 +260,8 @@ function createLayer(THREE, map, models, detail) {
           const phone = window.matchMedia("(max-width: 720px)").matches;
           if (below >= (short ? 153 : phone ? 200 : 240)) options.anchor = "top";
           options.closeOnMove = true;
+          options.focusAfterOpen = false;
+          card.tabIndex = -1;
         }
         const popup = new maplibregl.Popup(options).setLngLat(location).setDOMContent(card).addTo(map);
         popup.getElement().addEventListener('keydown', event => {
@@ -269,6 +271,7 @@ function createLayer(THREE, map, models, detail) {
           canvas.focus({ preventScroll: true });
         });
         map.__bkkxWirePopup = popup;
+        if (arun) card.focus({ preventScroll: true });
       };
       map.on("click", map.__bkkxWireClick);
       this.detail = detail;

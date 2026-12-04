@@ -44,3 +44,14 @@ viewport, Grand Palace stand-in, and house type stay.
 - CI now runs the same versioned Non-Slop baseline gate on pushes
   and pull requests as the deployment script. This gates new findings;
   it does not declare the historical backlog fixed.
+
+## Render evidence
+
+An independent Chromium pass found and rechecked three defects: the source
+card clipped at 390/1024, the Palace note collided with phone attribution,
+and the 320×568 close-up clipped the crown. The new source card fits the map
+and scrolls at 200% text; a short map uses the wider camera shot. At
+390/1024/1440 the initial map geometry stayed 69.1% / 70.6% / 60.4% of the
+viewport. The inherited 54% at 320 and the height of the live flood band are
+outside this landmark change; keep the warning reachable in the next shell
+audit. Neither emulated touch nor this check is a real-device walkthrough.
