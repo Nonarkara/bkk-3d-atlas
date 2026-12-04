@@ -100,7 +100,7 @@ export function runRules(files, style) {
       // or in the matched span. The rest of the line does not count, and a listed
       // phrase that merely contains the match does not hide a different sentence.
       if (r.cat === "copy" && coveredByVoice(st, h.sentence || "", h.phrase || h.detail || "")) continue;
-      const f = { id: r.id, sev: r.sev, cat: r.cat, title: r.title, fix: r.fix, ...h };
+      const f = { id: r.id, sev: r.sev, cat: r.cat, scope: r.scope || "file", title: r.title, fix: r.fix, ...h };
       const why = allowedBy(st, inl.get(h.rel), f, h.rel);
       f.status = why ? (r.noAllow ? "ASK-OWNER" : "ALLOWED") : (r.review ? "REVIEW" : "FAIL");
       if (why) f.allowedBy = why;
@@ -191,8 +191,24 @@ export async function scanTarget(target, opts = {}) {
  * somebody edits the file, and a queue that empties itself when the code
  * shifts is not a queue.
  */
+/**
+ * The key a finding is filed under in the backlog.
+ *
+ * A file-scoped rule is filed under the rule AND the file: that is where the
+ * work is, and it is the file that has to change.
+ *
+ * A PROJECT-scoped rule is filed under the rule alone, and this matters more
+ * than it looks. Six rules are about the project, not about a file: "no
+ * reduced-motion path anywhere" is one finding about the whole tree, and the
+ * scanner reports it against whichever file it met first. That file changes
+ * with the file set -- the pre-commit hook scans only the staged files, the
+ * full scan scans everything -- so a key built from the file would turn a
+ * finding that was already in the queue into a new one the moment somebody
+ * staged a different set. A finding that moves because the scanner was
+ * asked a different question is not a new finding.
+ */
 export function baselineKey(f) {
-  return `${f.id}@${f.rel}`;
+  return f.scope === "project" ? f.id : `${f.id}@${f.rel}`;
 }
 
 export function applyBaseline(findings, baseline) {

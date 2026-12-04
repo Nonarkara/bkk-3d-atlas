@@ -5,6 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { baselineKey } from "./scan.mjs";
+import { RULES } from "./rules.mjs";
 import { fileURLToPath } from "node:url";
 
 export const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -89,10 +91,25 @@ export function baselineEntries(findings) {
   const seen = new Map();
   for (const f of findings) {
     if (f.status !== "FAIL") continue;
-    const key = `${f.id}@${f.rel}`;
-    if (!seen.has(key)) seen.set(key, { key, rule: f.id, file: f.rel, severity: f.sev });
+    const key = baselineKey(f);
+    if (!seen.has(key)) seen.set(key, { key, rule: f.id, file: f.scope === "project" ? "(the whole project)" : f.rel, severity: f.sev, scope: f.scope || "file" });
   }
   return [...seen.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/**
+ * A queue written by an older version of this tool used the file in the key
+ * even for the rules that are about the whole project. Those keys are
+ * brought forward here, so a repository that adopted the law before the
+ * change does not silently lose its queue and find every project-wide
+ * finding suddenly new.
+ */
+const SCOPE_OF = new Map(RULES.map((r) => [r.id, r.scope || "file"]));
+export function normalizeEntry(entry) {
+  const rule = entry.rule || String(entry.key || "").split("@")[0];
+  const scope = entry.scope || SCOPE_OF.get(rule) || "file";
+  if (scope !== "project") return { ...entry, key: `${rule}@${entry.file}`, rule, scope };
+  return { ...entry, key: rule, rule, scope, file: entry.file || "(the whole project)" };
 }
 
 /** Wire the scan into the repository's own check, or make one that runs it. */
@@ -361,7 +378,7 @@ export async function adopt(target = ".", { update = false, append = true, hook 
   const current = baselineEntries(findings);
   const file = path.join(t, BASELINE_FILE);
   let previous = [];
-  if (fs.existsSync(file)) { try { previous = JSON.parse(fs.readFileSync(file, "utf8")).entries || []; } catch {} }
+  if (fs.existsSync(file)) { try { previous = (JSON.parse(fs.readFileSync(file, "utf8")).entries || []).map(normalizeEntry); } catch {} }
   const currentKeys = new Set(current.map((e) => e.key));
   let entries;
   if (!previous.length) {

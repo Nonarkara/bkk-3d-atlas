@@ -7,109 +7,127 @@
       "key": "accent-border-card@public/style.css",
       "rule": "accent-border-card",
       "file": "public/style.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "default-purple@public/app.js",
       "rule": "default-purple",
       "file": "public/app.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "default-purple@public/building-colors.js",
       "rule": "default-purple",
       "file": "public/building-colors.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "default-purple@public/style.css",
       "rule": "default-purple",
       "file": "public/style.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "eyebrow-caps@public/labs/paper.css",
       "rule": "eyebrow-caps",
       "file": "public/labs/paper.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "eyebrow-caps@public/style.css",
       "rule": "eyebrow-caps",
       "file": "public/style.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@assets/hero.png",
       "rule": "heavy-image",
       "file": "assets/hero.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@assets/manga.jpg",
       "rule": "heavy-image",
       "file": "assets/manga.jpg",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "img-alt@public/app.js",
       "rule": "img-alt",
       "file": "public/app.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "img-alt@scripts/smoke-atlas-api.mjs",
       "rule": "img-alt",
       "file": "scripts/smoke-atlas-api.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "img-alt@scripts/test-heritage-popup.mjs",
       "rule": "img-alt",
       "file": "scripts/test-heritage-popup.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "img-alt@scripts/verify-local.mjs",
       "rule": "img-alt",
       "file": "scripts/verify-local.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "lang-th@public/labs/index.html",
       "rule": "lang-th",
       "file": "public/labs/index.html",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "lang-th@public/labs/paper/index.html",
       "rule": "lang-th",
       "file": "public/labs/paper/index.html",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "lang-th@public/labs/paper/shophouses/theses.html",
       "rule": "lang-th",
       "file": "public/labs/paper/shophouses/theses.html",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "shadow-everything@public/style.css",
       "rule": "shadow-everything",
       "file": "public/style.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "type-scale@public/labs/paper.css",
       "rule": "type-scale",
       "file": "public/labs/paper.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "viewport@scripts/icon-lab.html",
       "rule": "viewport",
       "file": "scripts/icon-lab.html",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     }
   ]
 }
