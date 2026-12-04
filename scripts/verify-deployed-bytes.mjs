@@ -9,7 +9,11 @@ const sha = (body) => createHash("sha256").update(body).digest("hex");
 const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url));
 const tag = read("app.js").toString().match(/const ATLAS_BUILD = "([^"]+)"/)[1];
 if (process.env.EXPECTED_BUILD && process.env.EXPECTED_BUILD !== tag) throw new Error("local build differs from release stamp");
-const assets = [["/", "index.html"], ...["app.js", "style.css", "traffic-vision.js", "vision-worker.js", "building-massing.js", "heritage-forms.js", "heritage-forms-layer.js", "maplibre-global.js"].map((p) => [`/${p}`, p])]
+const assets = [["/", "index.html"], ...[
+  "app.js", "style.css", "traffic-vision.js", "vision-worker.js", "building-massing.js",
+  "heritage-forms.js", "heritage-forms-layer.js", "city-forms-layer.js", "maplibre-global.js",
+  "landmark-views.js", "wireframe-landmarks.js", "wireframe-geometry.js", "wat-arun-plan.js",
+].map((p) => [`/${p}`, p])]
   .map(([url, path]) => ({ url, path, hash: sha(read(path)) }));
 const base = process.env.ATLAS_URL || "https://atlas.nonarkara.org";
 

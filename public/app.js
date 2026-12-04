@@ -30,7 +30,7 @@ import {
   BUILDINGS_SOURCE_MAX_ZOOM,
 } from './layer-zooms.js';
 import { hashTarget } from './hash-target.js';
-import { LANDMARK_VIEWS } from './landmark-views.js';
+import { landmarkViewFor } from './landmark-views.js';
 import {
   installCityForms,
   uninstallCityForms,
@@ -1078,16 +1078,16 @@ const LAYERS = [
   {
     id: "wireframe-landmarks",
     name: "Monument drawings",
-    description: "8 reference-based schematics · Wat Arun solid prang profiles + line drawings · not surveyed",
+    description: "8 architectural drawings · Wat Arun shows the central prang and four mapped outlines",
     defaultOn: false,
     layers: [WIRE_LAYER_ID],
     install: async (map) => { await installWireframeLandmarks(map); },
     uninstall: (map) => { uninstallWireframeLandmarks(map); },
     legend: [
-      { color: "#e5e0d3", label: "Wat Arun · schematic solid prang profiles" },
-      { color: "#f5ecc2", label: "Sulpher Yellow ink on black" },
+      { color: "#d9d2bc", label: "Wat Arun · central prang drawing" },
+      { color: "#f5ecc2", label: "Monument drawings and mapped outlines" },
     ],
-    note: "Stylised line drawings from procedural geometry — not a survey, and not a reconstruction. Positions are the monument footprints; proportions are illustrative.",
+    note: "Interpretive architecture, not a scan or survey. Tap Wat Arun’s central prang to see its references.",
   },
   {
     id: "rail",
@@ -7673,13 +7673,14 @@ function architecturalFootprintAt(map, event) {
   return null;
 }
 
-// One architectural answer per click: overlay > monument > compound > form.
+// One architectural answer per click: overlay > drawn prang > monument > compound > form.
 // Both the inspector and the heritage forms layer consult this same
 // decision (the forms layer reads it off the map as `__atlasClickOwner`),
 // so registration order cannot change the answer. `null` = plain building
 // or bare ground, which the inspector answers as it always has.
 function atlasClickOwner(map, event) {
   if (pointLayersOwningClick(map, event.point).length) return "overlay";
+  if (map.__bkkxArunHit?.(event.point)) return "drawing";
   const footprint = architecturalFootprintAt(map, event);
   if (footprint) return footprint;
   return heritageFormNear(event.lngLat) ? "form" : null;
@@ -7712,6 +7713,7 @@ function wireInspect(map) {
     }
     if (owner === "form") return;
     closeHeritageFormPopup();
+    if (owner === "drawing") return;
     if (owner === "compound" && massingFeatureAt(event.lngLat)?.properties?.standIn) return;
     runInspect(map, event);
   });
@@ -7749,7 +7751,7 @@ function revealTask(id) {
     if (details) details.open = true;
   }
   section.scrollIntoView({block:'start', behavior:'auto'}); // 'nearest' parked it at the panel's bottom edge (round 3)
-  section.querySelector('summary')?.focus({preventScroll:true});
+  section.querySelector('summary, [data-landmark-view]')?.focus({preventScroll:true});
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -9488,10 +9490,16 @@ async function init() {
     for (const button of document.querySelectorAll('[data-landmark-view]')) {
       button.disabled = false;
       button.addEventListener('click', async () => {
-        const view = LANDMARK_VIEWS[button.dataset.landmarkView];
+        const view = landmarkViewFor(button.dataset.landmarkView, map.getContainer().clientHeight);
         if (!view) return;
         const request = ++landmarkRequest;
-        map.flyTo({ ...view, duration: 1400, essential: true });
+        const drawer = button.closest('#atlas-panel.is-open');
+        if (drawer) {
+          drawer.querySelector('[data-close-sheet]')?.click();
+          map.getCanvas().focus({ preventScroll: true });
+        }
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(view);
+        else map.flyTo({ ...view, duration: 850 });
         setActiveArea(button.dataset.landmarkView === 'grand-palace' ? 'rattanakosin' : 'chao-phraya-riverside');
         // Moving the camera must not wait for initial city-wide tiles. Layer
         // installation does require a ready style; only the latest jump wins.

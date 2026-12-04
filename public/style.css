@@ -247,7 +247,7 @@ strong, b { font-weight: 600; }
   pointer-events: none;
 }
 @media (max-width: 720px) {
-  .atlas-massing-note { bottom: 72px; max-width: calc(100% - 16px); }
+  .atlas-massing-note { bottom: 72px; max-width: min(280px, calc(100% - 72px)); }
 }
 .atlas-map :where(.maplibregl-canvas) { outline: none; }
 .atlas-map :where(.maplibregl-ctrl-attrib) { background: rgba(17, 18, 15, 0.7); color: var(--muted); font-size: var(--text-micro); }
@@ -4052,6 +4052,44 @@ body.atlas-wall-open { overflow: hidden; }
 .atlas-place-tasks .atlas-lens { color: var(--muted); }
 .atlas-place-tasks .atlas-lens:hover, .atlas-place-tasks .atlas-lens:focus-visible { color: var(--paper); }
 .atlas-place-tasks .atlas-lens.is-active { color: var(--ink); background: var(--signal); }
+.atlas-heritage-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-block: 2px 8px;
+}
+.atlas-heritage-jumps > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  min-height: 32px;
+  color: var(--paper);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.atlas-heritage-jumps > :focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.atlas-landmark-card {
+  max-width: min(248px, 78vw);
+  max-height: min(220px, 38dvh);
+  overflow-y: auto;
+  padding-top: 22px; /* keep the close button off the first line */
+}
+.atlas-landmark-card p { margin: 0; }
+.atlas-landmark-card a { text-decoration: underline; }
+.atlas-landmark-card [lang="th"] { line-height: 1.5; }
+@media (max-width: 720px) {
+  .atlas-landmark-card { max-height: min(180px, 30dvh); }
+}
+@media (max-width: 720px) and (max-height: 660px) {
+  .atlas-landmark-card { max-height: min(132px, 23dvh); }
+}
 
 /* 26 October: compact records, not smaller text or deleted information. */
 .atlas-flood-sources { order: 2; font-size: var(--text-micro); }

@@ -72,7 +72,7 @@
         <button type="button" data-task="water" disabled>Water now</button>
         <button type="button" data-task="explore" disabled>Explore</button>
         <button type="button" data-landmark-view="grand-palace" disabled title="Open the source-based schematic heritage models at street scale; not an official survey">Grand Palace 3D</button>
-        <button type="button" data-landmark-view="wat-arun" disabled title="Open Wat Arun's schematic architectural forms at street scale; not an official survey">Wat Arun 3D</button>
+        <button type="button" data-landmark-view="wat-arun" disabled>Wat Arun 3D</button>
         <!-- Lenses: the panel's presets, one tap from the map (Jakarta atlas pattern). -->
         <span class="atlas-lens-divider" aria-hidden="true"></span>
         <button type="button" class="atlas-lens is-active" aria-pressed="true" data-preset="city" title="Buildings, rail, boats, traffic, canals and flood gauges">City</button>
@@ -498,6 +498,11 @@
       <section class="atlas-quick" id="atlas-areas">
         <p class="atlas-eyebrow">Quick jump</p>
         <h2 class="atlas-quick-heading">16 key areas</h2>
+        <div class="atlas-heritage-jumps" role="group" aria-label="Open a 3D landmark">
+          <button type="button" data-landmark-view="grand-palace" disabled>Grand Palace 3D</button>
+          <button type="button" data-landmark-view="wat-arun" disabled>Wat Arun 3D</button>
+          <a href="https://github.com/Nonarkara/bkk-3d-atlas/blob/main/CREDITS.md#wat-arun-architectural-study">Model sources</a>
+        </div>
         <div id="atlas-area-grid" class="atlas-area-grid" role="list" aria-label="Bangkok key areas"></div>
       </section>
 
@@ -624,7 +629,7 @@
               <input type="checkbox" id="toggle-wireframe-landmarks" />
               <span class="atlas-layer-name">
                 <strong>Monument drawings</strong>
-                <small>8 reference-based schematics · Wat Arun solid prang profiles · not surveyed</small>
+                <small>8 architectural drawings · Wat Arun shows the central prang and four mapped outlines</small>
               </span>
               <span class="atlas-layer-state" id="toggle-wireframe-landmarks-state" aria-live="polite">off</span>
             </label>

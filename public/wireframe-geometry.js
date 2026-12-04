@@ -5,11 +5,15 @@
 // the sculpt. public/wireframe-landmarks.js wraps the segments in
 // THREE.LineSegments. No photograph is projected onto the lines.
 //
-// A single view hides the back. Heights are schematic. Each entry says
+// A single view hides the back. Profiles are schematic. Each entry says
 // which measurement it follows and what it does not claim.
 //
 // Ink is Palette plate 052 only: Sulpher Yellow on Black. Flat lines.
 // No second hue, no gradient, no glow.
+
+import {
+  ARUN_WAYS, ARUN_CENTER, ARUN_HEIGHT, ARUN_HEIGHT_URL, ARUN_ARCHITECTURE_URL, arunLocalPoint,
+} from "./wat-arun-plan.js";
 
 export const PALETTE = {
   plate: "052",
@@ -91,13 +95,18 @@ export const WIRE_LANDMARKS = [
     id: "arun",
     name: "Wat Arun",
     nameTh: "วัดอรุณราชวราราม",
-    lng: 100.48888889,
-    lat: 13.74361111,
+    lng: ARUN_CENTER[0],
+    lat: ARUN_CENTER[1],
     yaw: 0,
     pickRadius: 36,
-    heightM: 70,
-    coordSource: "English Wikipedia, Wat Arun, 13.743611°N 100.488889°E. Central prang drawn at 70 m, inside the published 67–82 m range. Sources disagree.",
-    note: "Schematic corn-cob prang and four satellites. Porcelain flowers are rows of rings, not a texture.",
+    heightM: ARUN_HEIGHT,
+    coordSource: "Outlines mark four smaller prangs. The map’s other building shapes are approximate.",
+    note: "Stepped terraces and a tapered crown. An architectural drawing, not a scan.",
+    sourceLinks: [
+      { title: "67 m reference · Bangkok Yai district", url: ARUN_HEIGHT_URL },
+      { title: "Architecture · Thailand’s UNESCO submission", url: ARUN_ARCHITECTURE_URL },
+      { title: "Plan · © OpenStreetMap contributors", url: "https://www.openstreetmap.org/way/23482275" },
+    ],
     reference: {
       author: "Juanitoooww",
       license: "CC BY-SA 4.0",
@@ -391,83 +400,55 @@ function buildPantheon(draw, detail) {
   prasat(draw, 0, 0, 6.2, 11.5, 34, detail.tiers);
 }
 
-function cornRadius(t, rows) {
-  const envelope = 1 - 0.4 * t;
-  const bead = 1 + 0.055 * Math.sin(t * rows * Math.PI);
-  return envelope * bead;
-}
-
-function cornPrang(draw, y0, yTip, radius, rows, radial) {
-  const cobTop = y0 + (yTip - y0) * 0.72;
-  let prev = null;
-  // Sampling only at i/rows makes sin(t*rows*pi) exactly zero: the intended
-  // corn-cob mouldings disappear into a smooth cone. Include the half-steps.
-  const samples = rows * 2;
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples;
-    const y = y0 + (cobTop - y0) * t;
-    const ring = draw.ring(y, radius * cornRadius(t, rows), radial);
-    if (prev) draw.loft(prev, ring);
-    prev = ring;
-  }
-  const tip = [0, yTip, 0];
-  let shoulder = prev;
-  const shoulderR = Math.hypot(shoulder[0][0], shoulder[0][2]);
-  for (let i = 1; i <= 4; i++) {
-    const t = i / 4;
-    const y = cobTop + (yTip - cobTop) * t * 0.92;
-    const ring = draw.ring(y, Math.max(0.12, shoulderR * (1 - t)), radial);
-    draw.loft(shoulder, ring);
-    shoulder = ring;
-  }
-  for (let i = 0; i < shoulder.length; i++) {
-    draw.line(shoulder[i], tip);
-    draw.triangle(shoulder[i], shoulder[(i + 1) % shoulder.length], tip);
-  }
-  draw.line([0, cobTop, 0], tip);
-}
+// [fraction of reference height, plan scale, roundness]. An authored profile,
+// not a set of independently measured elevations or claimed porcelain detail.
+// Keep the three broad terraces distinct from the sculpted shaft and crown.
+const ARUN_PROFILE = [
+  [0, 1, 0], [.025, 1, 0], [.038, .96, 0], [.080, .96, 0],
+  [.080, .79, 0], [.10, .79, 0], [.115, .75, 0], [.150, .75, 0],
+  [.150, .62, 0], [.169, .62, 0], [.181, .59, 0], [.213, .59, 0],
+  [.213, .49, 0], [.237, .49, 0], [.255, .45, 0], [.278, .45, 0],
+  [.290, .48, 0], [.301, .48, 0], [.322, .40, 0],
+  [.352, .35, .18], [.421, .35, .18], [.444, .40, .18], [.463, .40, .18],
+  [.479, .32, .35], [.508, .34, .48], [.522, .34, .48],
+  [.543, .284, .58], [.567, .306, .62], [.581, .304, .66],
+  [.605, .246, .72], [.625, .265, .74], [.64, .259, .76],
+  [.665, .213, .81], [.682, .227, .83], [.701, .206, .85],
+  [.721, .174, .89], [.741, .181, .91], [.762, .155, .93],
+  [.799, .127, .96], [.837, .090, .98], [.873, .052, 1],
+  [.885, .061, 1], [.901, .045, 1], [.913, .032, 1],
+  [.926, .041, 1], [.946, .023, 1], [.971, .012, 1],
+  [.982, .017, 1], [.994, .008, 1],
+];
 
 function buildArun(draw, detail) {
-  const terraces = [
-    [[-18, 0.4, -18], [18, 0.4, -18], [18, 0.4, 18], [-18, 0.4, 18]],
-    [[-14, 3.2, -14], [14, 3.2, -14], [14, 3.2, 14], [-14, 3.2, 14]],
-    [[-10, 6.4, -10], [10, 6.4, -10], [10, 6.4, 10], [-10, 6.4, 10]],
-  ];
-  for (const ring of terraces) draw.poly(ring, true);
-  for (let i = 1; i < terraces.length; i++) draw.loft(terraces[i - 1], terraces[i]);
-  draw.triangle(terraces[2][0], terraces[2][1], terraces[2][2]);
-  draw.triangle(terraces[2][0], terraces[2][2], terraces[2][3]);
-  for (const [x, z] of [[-18, -18], [18, -18], [18, 18], [-18, 18]]) {
-    draw.line([x, 0.4, z], [Math.sign(x) * 10, 6.4, Math.sign(z) * 10]);
-  }
-  // Stairs on the four faces.
-  for (const [x0, z0, x1, z1] of [[0, -20, 0, -10], [0, 20, 0, 10], [-20, 0, -10, 0], [20, 0, 10, 0]]) {
-    draw.line([x0 - 1.2, 0.2, z0], [x1 - 0.6, 6.4, z1]);
-    draw.line([x0 + 1.2, 0.2, z0], [x1 + 0.6, 6.4, z1]);
-  }
-  // Refine the reference-backed profile, not its dimensions or evidence tier.
-  const radial = detail.radial * 2;
-  cornPrang(draw, 6.4, 70, 7.2, detail.rows, radial);
-  const satellites = [[-13, -13], [13, -13], [13, 13], [-13, 13]];
-  for (const [x, z] of satellites) {
-    const local = createDraw(true);
-    cornPrang(local, 1.2, 26, 3.1, Math.max(4, detail.rows - 3), Math.max(6, radial - 2));
-    const pts = local.toArray();
-    const faces = local.toSurfaces();
-    for (let i = 0; i < faces.length; i += 9) {
-      draw.triangle(
-        [faces[i] + x, faces[i + 1], faces[i + 2] + z],
-        [faces[i + 3] + x, faces[i + 4], faces[i + 5] + z],
-        [faces[i + 6] + x, faces[i + 7], faces[i + 8] + z],
-      );
+  const [central, ...satellites] = ARUN_WAYS.map(({ ring }) => ring.map(arunLocalPoint));
+  // 8 cm rendering offset keeps the plan visible at the map surface. It is
+  // still a line, not a volume or an assigned height for the four satellites.
+  for (const ring of satellites) draw.poly(ring.map(([x, z]) => [x, .08, z]), true);
+
+  const plan = detail.phone ? central : central.flatMap(([x, z], i) => {
+    const [nx, nz] = central[(i + 1) % central.length];
+    return [[x, z], [(x + nx) / 2, (z + nz) / 2]];
+  });
+  const coreRadius = Math.min(...central.map(([x, z]) => Math.hypot(x, z)));
+  let previous;
+  for (const [rise, width, roundness] of ARUN_PROFILE) {
+    const ring = plan.map(([x, z]) => {
+      const shape = width * (1 - roundness + roundness * coreRadius / Math.hypot(x, z));
+      return [x * shape, ARUN_HEIGHT * rise, z * shape];
+    });
+    if (previous) {
+      for (let i = 0; i < ring.length; i++) {
+        const j = (i + 1) % ring.length;
+        draw.triangle(previous[i], previous[j], ring[j]);
+        draw.triangle(previous[i], ring[j], ring[i]);
+      }
     }
-    for (let i = 0; i < pts.length; i += 6) {
-      draw.line(
-        [pts[i] + x, pts[i + 1], pts[i + 2] + z],
-        [pts[i + 3] + x, pts[i + 4], pts[i + 5] + z],
-      );
-    }
+    previous = ring;
   }
+  const tip = [0, ARUN_HEIGHT, 0];
+  previous.forEach((p, i) => draw.triangle(p, previous[(i + 1) % previous.length], tip));
 }
 
 function rotQuarter(p, k) {

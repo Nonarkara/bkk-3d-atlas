@@ -14,6 +14,7 @@
 // stay © OpenStreetMap contributors, ODbL.
 
 import { GRAND_PALACE_SLOT, PALACE_ROOF_NAME } from './grand-palace-slot.js';
+import { ARUN_SURFACE_CHANGE, arunFallbackFilter } from './wat-arun-plan.js';
 import { composeProjection } from './custom-layer-matrix.js';
 import { cityIconKindFor, buildCityIcon, cityIconAccuracy } from './city-icons.js';
 import {
@@ -830,9 +831,12 @@ export function reapplyMassingFilters(map) {
   if (target.getLayer(METRO_LAYER)) {
     const exclude = replacing && runtime.facadeCount > 0 ? ['!', FACADE_BAND_FILTER] : null;
     const filter = exclude && runtime.baseFilter ? ['all', runtime.baseFilter, exclude] : (exclude ? exclude : runtime.baseFilter);
-    try { target.setFilter(METRO_LAYER, filter); } catch (error) {
+    try { target.setFilter(METRO_LAYER, arunFallbackFilter(filter, target.__bkkxArunDrawn)); } catch (error) {
       console.warn('BKKx facade filter failed:', error);
     }
+  }
+  if (target.getLayer(FACADE_BAND_LAYER)) {
+    target.setFilter(FACADE_BAND_LAYER, arunFallbackFilter(FACADE_BAND_FILTER, target.__bkkxArunDrawn));
   }
   if (target.getLayer(RATTANAKOSIN_LAYER)) {
     try { target.setFilter(RATTANAKOSIN_LAYER, filterHidingIds(runtime.baseFilter, ids)); } catch (error) {
@@ -875,6 +879,15 @@ function setPalaceNote(shown) {
   if (typeof document === 'undefined') return;
   const note = document.getElementById('atlas-massing-note');
   if (note) note.hidden = !shown;
+}
+
+// The loading margin keeps the palace mesh warm; it does not earn a note.
+// A visible ground anchor is the representative point for this disclosure.
+function refreshPalaceNote(map) {
+  if (!runtime.palaceShown) return setPalaceNote(false);
+  const p = map.project(GRAND_PALACE_SLOT.anchor);
+  const canvas = map.getCanvas();
+  setPalaceNote(p.x >= 0 && p.x < canvas.clientWidth && p.y >= 0 && p.y < canvas.clientHeight);
 }
 
 // The ground box under the viewport.
@@ -1428,7 +1441,7 @@ async function refreshMassing(map) {
   }
   runtime.hiddenIds = hidden;
   runtime.signature = signature;
-  setPalaceNote(runtime.palaceShown);
+  refreshPalaceNote(map);
   reapplyMassingFilters(map);
   map.triggerRepaint?.();
 }
@@ -1508,7 +1521,12 @@ export function installBuildingMassing(map, baseFilter) {
     }
   });
   map.on('zoomend', () => armRefresh(map));
+  map.on('move', () => refreshPalaceNote(map));
   map.on('moveend', () => armRefresh(map));
+  map.on(ARUN_SURFACE_CHANGE, () => {
+    reapplyMassingFilters(map);
+    armRefresh(map);
+  });
   map.on('resize', () => armRefresh(map));
   map.on('webglcontextlost', () => deactivate(map));
   map.on('webglcontextrestored', () => armRefresh(map));

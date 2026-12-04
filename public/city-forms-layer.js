@@ -30,6 +30,7 @@ import { isFacadeCandidate } from './building-facades.js';
 import { FACADE_BAND_LAYER } from './building-massing.js';
 import { heritageFormIds, heritageFormRings } from './heritage-forms-layer.js';
 import { pointInRing } from './building-massing.js';
+import { ARUN_SURFACE_CHANGE } from './wat-arun-plan.js';
 
 export const CITY_FORMS_SOURCE = 'bkkx-city-forms';
 export const CITY_FORMS_LAYER = 'bkkx-city-forms-3d';
@@ -131,6 +132,7 @@ export function attachCityFormsRefresh(map) {
   map.on('zoomend', handler);
   map.on('moveend', handler);
   map.on('resize', handler);
+  map.on(ARUN_SURFACE_CHANGE, handler);
   // The first pass runs now, and keeps running until the buildings show up.
   armRefresh(map);
 }
@@ -141,6 +143,7 @@ export function detachCityFormsRefresh(map) {
   map.off('zoomend', map.__bkkxCityFormsRefresh);
   map.off('moveend', map.__bkkxCityFormsRefresh);
   map.off('resize', map.__bkkxCityFormsRefresh);
+  map.off(ARUN_SURFACE_CHANGE, map.__bkkxCityFormsRefresh);
   delete map.__bkkxCityFormsRefresh;
   clearRetry();
   if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = 0; }

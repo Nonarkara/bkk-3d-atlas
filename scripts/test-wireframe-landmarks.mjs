@@ -8,6 +8,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ARUN_CENTER, ARUN_HEIGHT, ARUN_WAYS, arunFallbackFilter, arunLocalPoint } from '../public/wat-arun-plan.js';
+import { LANDMARK_VIEWS, landmarkViewFor } from '../public/landmark-views.js';
 
 import {
   PALETTE,
@@ -19,30 +21,44 @@ import {
   boundsOf,
 } from '../public/wireframe-geometry.js';
 
-test('Wat Arun solid profiles preserve the drawing envelope, height and five-prang composition', () => {
+function containsOrTouches([x, z], ring) {
+  let inside = false;
+  for (const [i, [ax, az]] of ring.entries()) {
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    const cross = (bx - ax) * (z - az) - (bz - az) * (x - ax);
+    const along = (x - ax) * (x - bx) + (z - az) * (z - bz);
+    if (Math.abs(cross) < 0.001 && along < 0.001) return true;
+    if ((az > z) !== (bz > z) && x < ax + (z - az) * (bx - ax) / (bz - az)) inside = !inside;
+  }
+  return inside;
+}
+
+test('Wat Arun uses the same source plan for the close-up, base and four flat satellite rings', () => {
+  assert.equal(LANDMARK_VIEWS['wat-arun'].center, ARUN_CENTER);
+  assert.deepEqual(ARUN_WAYS.map(way => way.id), [23482275, 1148151954, 1148151955, 1148151956, 1148151957]);
+  assert.equal(ARUN_HEIGHT, 67);
+  const [central, ...satellites] = ARUN_WAYS.map(({ ring }) => ring.map(arunLocalPoint));
   for (const width of [390, 1440]) {
     const m = buildLandmark('arun', detailForViewport(width));
     assert.ok(m.solidPositions.length > 0);
     assert.equal(m.solidPositions.length % 9, 0);
     assert.ok(m.solidPositions.every(Number.isFinite));
     const box = boundsOf(m.solidPositions);
-    assert.ok(box.max[1] <= 70.001 && box.max[1] >= 69.99);
-    assert.ok(box.min[0] >= -18 && box.max[0] <= 18);
-    assert.ok(box.min[2] >= -18 && box.max[2] <= 18);
-    assert.ok(m.solidPositions.length / 9 < 10000);
-    let moulding = false;
+    assert.equal(box.min[1], 0);
+    assert.equal(box.max[1], ARUN_HEIGHT);
+    assert.ok(m.solidPositions.length / 9 < 2500);
+    const base = new Set();
     for (let i = 0; i < m.solidPositions.length; i += 3) {
-      const y = m.solidPositions[i + 1], radius = Math.hypot(m.solidPositions[i], m.solidPositions[i + 2]);
-      if (y > 6.4 && y < 15 && radius > 7.2 && radius < 8) moulding = true;
+      const [x, y, z] = m.solidPositions.subarray(i, i + 3);
+      assert.ok(containsOrTouches([x, z], central), `vertex escaped the central footprint: ${x}, ${z}`);
+      if (y === 0) base.add(`${x.toFixed(4)},${z.toFixed(4)}`);
     }
-    assert.ok(moulding, 'corn-cob profile must not alias every moulding to zero');
-    for (const [x,z] of [[-13,-13],[13,-13],[13,13],[-13,13]]) {
-      let found = false;
-      for (let i = 0; i < m.solidPositions.length; i += 3) {
-        if (Math.hypot(m.solidPositions[i]-x,m.solidPositions[i+2]-z)<0.2 && m.solidPositions[i+1]>25) found = true;
-      }
-      assert.ok(found, `missing satellite ${x},${z}`);
-    }
+    for (const [x, z] of central) assert.ok(base.has(`${x.toFixed(4)},${z.toFixed(4)}`));
+    const expected = satellites.flatMap(ring => ring.flatMap(([x, z], i) => {
+      const [nx, nz] = ring[(i + 1) % ring.length];
+      return [x, .08, z, nx, .08, nz];
+    }));
+    assert.deepEqual(m.positions, Float32Array.from(expected), 'satellite locations must be the complete source rings');
   }
 });
 
@@ -77,7 +93,7 @@ test('naming is honest: a wireframe is a drawing, not a survey', () => {
     // bare word "survey" flagged "Not a surveyed elevation" — a disclaimer read
     // as a claim. Strip the negations first, then look for a claim.
     const disclaimers = ['not a survey', 'unsurveyed', 'not surveyed', 'not measured',
-      'not reconstructed', 'schematic', 'stylised', 'stylized', 'illustrative', 'not a reconstruction'];
+      'not reconstructed', 'schematic', 'stylised', 'stylized', 'illustrative', 'not a reconstruction', 'not a scan'];
     const blob = disclaimers.reduce((t, d) => t.split(d).join(''), JSON.stringify(spec).toLowerCase());
     for (const banned of ['survey', 'measured', 'as-built', 'reconstructed', 'accurate', 'exact']) {
       assert.ok(!blob.includes(banned),
@@ -109,17 +125,37 @@ test('the whole set stays cheap enough to build on a cold start', () => {
   for (const b of all) assert.equal(segmentCount(b.positions), b.segments);
 });
 
-test('Wat Arun refines curves without inflating its reference-backed extent', () => {
-  const detail = detailForViewport(1440);
-  const fine = buildLandmark('arun', detail);
-  const coarse = buildLandmark('arun', { ...detail, radial: detail.radial / 2 });
-  const extent = model => [0, 1, 2].map(axis => {
-    const values = model.positions.filter((_, i) => i % 3 === axis);
-    return [Math.min(...values), Math.max(...values)];
-  });
-  assert.ok(fine.segments > coarse.segments * 1.8);
-  assert.deepEqual(extent(fine), extent(coarse));
-  assert.equal(extent(fine)[1][1], 70);
+test('Wat Arun keeps the skyline between desktop and phone and every face has area', () => {
+  const { solidPositions: fine } = buildLandmark('arun', detailForViewport(1440));
+  const { solidPositions: coarse } = buildLandmark('arun', detailForViewport(390));
+  assert.equal(fine.length, coarse.length * 2);
+  assert.deepEqual(boundsOf(fine), boundsOf(coarse));
+  for (const mesh of [fine, coarse]) {
+    for (let i = 0; i < mesh.length; i += 9) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = mesh.subarray(i, i + 9);
+      const u = [bx - ax, by - ay, bz - az];
+      const v = [cx - ax, cy - ay, cz - az];
+      assert.ok(Math.hypot(u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]) > 0.00001,
+        `degenerate Wat Arun face ${i / 9}`);
+    }
+  }
+});
+
+test('Wat Arun hands off only the observed generic prang and keeps the original filter when undrawn', () => {
+  const base = ['>', ['get', 'render_height'], 0];
+  assert.equal(arunFallbackFilter(base, false), base);
+  assert.deepEqual(arunFallbackFilter(base, true), ['all', base, ['!', ['all',
+    ['==', ['get', 'name'], 'พระปรางค์วัดอรุณ'],
+    ['==', ['get', 'building'], 'temple'],
+    ['==', ['get', 'render_height'], 14],
+  ]]]);
+});
+
+test('short maps back away from Wat Arun without moving the source anchor', () => {
+  assert.equal(landmarkViewFor('wat-arun', 307).zoom, 17);
+  assert.equal(landmarkViewFor('wat-arun', 307).center, ARUN_CENTER);
+  assert.equal(landmarkViewFor('wat-arun', 583), LANDMARK_VIEWS['wat-arun']);
+  assert.equal(landmarkViewFor('grand-palace', 307), LANDMARK_VIEWS['grand-palace']);
 });
 
 test('the palette is the declared one, not a hardcoded literal elsewhere', () => {

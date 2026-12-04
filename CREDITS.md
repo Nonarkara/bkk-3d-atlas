@@ -16,6 +16,12 @@ Map tiles and civic data visible in the capture are credited in the README secti
 
 `assets/manga.jpg` is original AI-assisted art made for this project.
 
+## Wat Arun architectural study
+
+The [central prang](https://www.openstreetmap.org/way/23482275) and [four](https://www.openstreetmap.org/way/1148151954) [corner](https://www.openstreetmap.org/way/1148151955) [prang](https://www.openstreetmap.org/way/1148151956) [footprints](https://www.openstreetmap.org/way/1148151957) in `public/wat-arun-plan.js` are from the BKKx OSM way snapshot of 2026-08-17 (© OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright)). [Bangkok Yai district](https://webportal.bangkok.go.th/public/bangkokyai/page/sub/1492) gives the 67 m central height used for scale. [Thailand’s UNESCO tentative-list submission](https://whc.unesco.org/en/tentativelists/6821/) describes the tiered architecture and gives a different figure for the Rama III construction. The terraces, mouldings and crown are authored interpretations; the smaller prangs have no verified heights in this input and have no modelled volumes. [Juanitoooww’s Commons photograph](https://commons.wikimedia.org/wiki/File:The_Prang_of_Wat_Arun.jpg) (CC BY-SA 4.0) is a silhouette reference, not a texture.
+
+No scan, ceramic artwork, or third-party mesh was copied. This drawing is visual context and cannot be used as hydraulic geometry.
+
 ## Grand Palace stand-in
 
 `public/models/grand-palace.glb` is an original schematic built from OpenStreetMap footprints in `public/bkk-heritage-detail.geojson` (© OpenStreetMap contributors, ODbL 1.0). Each court building stays on its own footprint and centroid. The ubosot uses three steep overlapping roof tiers with chofa and bai raka, the phra rabiang gallery uses two, the chedi use a bell and a ringed spire, the mondop a square stepped pyramid, and the prasat a corn-cob prang on its cross-shaped plan. Heights of the stupas, mondop, and prasat follow the atlas's existing illustrative tags; hall roof pitch is taken from the photographs below so the silhouette stays steep on the real footprint. It is not a survey, a scan, or an official Fine Arts Department model. The file has no third-party texture and no traced photograph.

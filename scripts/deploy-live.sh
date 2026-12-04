@@ -56,6 +56,7 @@ check_clean
 RELEASE_SOURCE_REV="$(git rev-parse HEAD)"
 npx wrangler whoami 2>&1 | grep -q "$EXPECTED_ACCOUNT" || { echo "release refused: wrangler is not on account $EXPECTED_ACCOUNT" >&2; exit 1; }
 npm run typecheck
+npm run check:slop
 npm run verify
 npm test
 check_clean  # a parallel agent may have dirtied the tree during the gate

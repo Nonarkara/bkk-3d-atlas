@@ -1,13 +1,12 @@
-// Wireframe monuments: Democracy Monument, the Giant Swing, Wat Arun's prangs,
-// Victory Monument, Baiyoke II's neighbour Golden Mount and the Rattanakosin
-// set — drawn as LineSegments from procedural geometry, no external assets.
+// Monument drawings: linework and a solid architectural study of Wat Arun.
+// Procedural geometry shares native map depth; no external mesh or texture.
 //
 // Ported from PR #19 (cursor/wireframe-landmarks-c6d1), which was closed rather
 // than merged. Two things changed, both because that branch predated this repo's
 // current state:
 //
 //   - three.js resolves through the pinned import map (`import('three')`,
-//     three@0.170.0) instead of a second vendored copy at
+//     see index.html) instead of a second vendored copy at
 //     /vendor/three.module.js. This repo does not vendor three; the massing and
 //     heritage-forms layers both resolve through the map, and two unpinned
 //     copies of a rendering library is one version bump away from silent drift.
@@ -25,8 +24,15 @@ import {
   detailForViewport,
 } from "./wireframe-geometry.js";
 import { composeProjection } from './custom-layer-matrix.js';
+import { ARUN_SURFACE_CHANGE } from "./wat-arun-plan.js";
 
 export const WIRE_LAYER_ID = "bkkx-wireframe-landmarks";
+
+function setArunDrawn(map, drawn) {
+  if (!!map.__bkkxArunDrawn === drawn) return;
+  map.__bkkxArunDrawn = drawn;
+  queueMicrotask(() => map.fire(ARUN_SURFACE_CHANGE));
+}
 
 let modulePromise = null;
 
@@ -34,7 +40,10 @@ function loadThree() {
   // Lazy, and through the same specifier every other 3D layer uses. Resolving
   // 'three' is what the import map is for; a hardcoded path silently opts out
   // of the pin, the integrity hash, and Dependabot at once.
-  modulePromise = modulePromise || import("three");
+  modulePromise ??= import("three").catch(error => {
+    modulePromise = null;
+    throw error;
+  });
   return modulePromise;
 }
 
@@ -44,6 +53,7 @@ export async function installWireframeLandmarks(map) {
     return;
   }
   const THREE = await loadThree();
+  if (map.getLayer(WIRE_LAYER_ID)) return;
   const width = map.getCanvas()?.clientWidth || window.innerWidth;
   const detail = detailForViewport(width);
   const models = buildAll(detail);
@@ -58,6 +68,7 @@ export function uninstallWireframeLandmarks(map) {
     delete map.__bkkxWireClick;
   }
   delete map.__bkkxWireHit;
+  delete map.__bkkxArunHit;
   if (map.__bkkxWirePopup) {
     map.__bkkxWirePopup.remove();
     delete map.__bkkxWirePopup;
@@ -95,25 +106,31 @@ function haversine(lat1, lng1, lat2, lng2) {
 
 function popupFor(spec) {
   const card = document.createElement("div");
-  card.className = "atlas-cctv-card";
+  card.className = "atlas-cctv-card atlas-landmark-card";
   const title = document.createElement("strong");
   title.textContent = spec.name;
   const thai = document.createElement("p");
   thai.textContent = spec.nameTh;
+  thai.lang = "th";
   const note = document.createElement("p");
   note.textContent = spec.note;
   card.append(title, thai, note);
-  if (spec.reference) {
-    const link = document.createElement("a");
-    link.href = spec.reference.url;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    link.textContent = `${spec.reference.title} · ${spec.reference.author} · ${spec.reference.license}`;
-    card.append(link);
-  }
   const coord = document.createElement("p");
   coord.textContent = spec.coordSource;
   card.append(coord);
+  const sources = [...(spec.sourceLinks ?? [])];
+  if (spec.reference) sources.push({
+    url: spec.reference.url,
+    title: `${spec.reference.title} · ${spec.reference.author} · ${spec.reference.license}`,
+  });
+  for (const source of sources) {
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    link.textContent = source.title;
+    card.append(link);
+  }
   return card;
 }
 
@@ -136,12 +153,12 @@ function createLayer(THREE, map, models, detail) {
       this.scene = new THREE.Scene();
       // Interpretive solid profiles reuse the drawing's credited dimensions.
       // These are not photogrammetry or surveyed conservation geometry.
-      this.scene.add(new THREE.AmbientLight(0xffffff, 1.8));
-      const sun = new THREE.DirectionalLight(0xffffff, 2.5);
-      sun.position.set(-0.5, 1, 0.3);
+      this.scene.add(new THREE.AmbientLight(0xffffff, 1.15));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+      sun.position.set(0.6, 0.85, 0.45);
       this.scene.add(sun);
       const material = new THREE.LineBasicMaterial({
-        color: 0xf5ecc2,
+        color: PALETTE.ink,
         // depthTest true: heritage buildings render first (bottom of LAYER_STACK),
         // so wires are occluded by buildings behind them and draw over open space.
         // depthWrite false: labels/symbols drawn after still paint over wires.
@@ -151,13 +168,17 @@ function createLayer(THREE, map, models, detail) {
         toneMapped: false,
       });
       const root = new THREE.Group();
+      let centralPrang;
       root.name = "landmarks";
       root.frustumCulled = false;
       for (const model of models) {
         const mc = maplibregl.MercatorCoordinate.fromLngLat([model.spec.lng, model.spec.lat], 0);
         const east = (mc.x - origin.x) / scale;
         const south = (mc.y - origin.y) / scale;
-        const placed = place(model.positions, east, south, model.spec.yaw);
+        // Wat Arun's offsets are already in local Mercator metres. Preserve
+        // that scale at the source latitude; the other drawings stay as-is.
+        const ratio = model.id === "arun" ? mc.meterInMercatorCoordinateUnits() / scale : 1;
+        const placed = place(model.positions, east, south, model.spec.yaw, ratio);
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(placed, 3));
         const lines = new THREE.LineSegments(geometry, material);
@@ -166,12 +187,21 @@ function createLayer(THREE, map, models, detail) {
         root.add(lines);
         if (model.solidPositions?.length) {
           const solid = new THREE.BufferGeometry();
-          solid.setAttribute('position', new THREE.Float32BufferAttribute(place(model.solidPositions, east, south, model.spec.yaw), 3));
+          solid.setAttribute('position', new THREE.Float32BufferAttribute(place(model.solidPositions, east, south, model.spec.yaw, ratio), 3));
           solid.computeVertexNormals();
-          const finish = new THREE.MeshLambertMaterial({ color: 0xe5e0d3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+          const plaster = new THREE.Color(0xd9d2bc);
+          const crown = new THREE.Color(0xb49a58);
+          const colors = new Float32Array(model.solidPositions.length);
+          for (let i = 0; i < colors.length; i += 9) {
+            const finish = model.solidPositions[i + 1] >= model.spec.heightM * .873 - 1e-4 ? crown : plaster;
+            for (let v = 0; v < 9; v += 3) finish.toArray(colors, i + v);
+          }
+          solid.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+          const finish = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
           const mesh = new THREE.Mesh(solid, finish);
           mesh.frustumCulled = false;
           root.add(mesh);
+          if (model.id === "arun") centralPrang = mesh;
         }
         segments += model.segments;
       }
@@ -191,6 +221,18 @@ function createLayer(THREE, map, models, detail) {
       const canvas = map.getCanvas();
       this.renderer.setSize(canvas.width, canvas.height, false);
 
+      // A click on the crown at high pitch unprojects to a street far beyond
+      // the temple. Use the last rendered map projection to hit the volume.
+      const raycast = new THREE.Raycaster();
+      map.__bkkxArunHit = (point) => {
+        if (!this.localFromClip || !centralPrang || !map.getLayer(WIRE_LAYER_ID) || map.getZoom() < 15) return false;
+        const x = point.x / canvas.clientWidth * 2 - 1;
+        const y = 1 - point.y / canvas.clientHeight * 2;
+        const near = new THREE.Vector3(x, y, -1).applyMatrix4(this.localFromClip);
+        const far = new THREE.Vector3(x, y, 1).applyMatrix4(this.localFromClip);
+        raycast.set(near, far.sub(near).normalize());
+        return raycast.intersectObject(centralPrang, false).length > 0;
+      };
       const hit = (point) => {
         if (!map.getLayer(WIRE_LAYER_ID)) return null;
         const ll = map.unproject(point);
@@ -198,13 +240,35 @@ function createLayer(THREE, map, models, detail) {
       };
       map.__bkkxWireHit = hit;
       map.__bkkxWireClick = (event) => {
-        const found = nearestLandmark(event.lngLat);
+        const owner = map.__atlasClickOwner?.(event);
+        if (owner === "overlay") return;
+        const arun = owner === "drawing";
+        const found = arun
+          ? { spec: models.find((model) => model.id === "arun").spec }
+          : nearestLandmark(event.lngLat);
         if (!found) return;
+        if (!arun && found.spec.id === "arun") return;
         if (map.__bkkxWirePopup) map.__bkkxWirePopup.remove();
-        map.__bkkxWirePopup = new maplibregl.Popup({ className: "atlas-cctv-popup", maxWidth: "280px" })
-          .setLngLat(event.lngLat)
-          .setDOMContent(popupFor(found.spec))
-          .addTo(map);
+        const location = arun ? [found.spec.lng, found.spec.lat] : event.lngLat;
+        const card = popupFor(found.spec);
+        const options = { className: "atlas-cctv-popup", maxWidth: "280px" };
+        if (arun) {
+          // Below the base when there's room: the source card should not
+          // obscure the tower it explains. Fall back to MapLibre's fit rules.
+          const below = canvas.clientHeight - map.project(location).y;
+          const short = window.matchMedia("(max-width: 720px) and (max-height: 660px)").matches;
+          const phone = window.matchMedia("(max-width: 720px)").matches;
+          if (below >= (short ? 153 : phone ? 200 : 240)) options.anchor = "top";
+          options.closeOnMove = true;
+        }
+        const popup = new maplibregl.Popup(options).setLngLat(location).setDOMContent(card).addTo(map);
+        popup.getElement().addEventListener('keydown', event => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          popup.remove();
+          canvas.focus({ preventScroll: true });
+        });
+        map.__bkkxWirePopup = popup;
       };
       map.on("click", map.__bkkxWireClick);
       this.detail = detail;
@@ -223,14 +287,27 @@ function createLayer(THREE, map, models, detail) {
         z: origin.z,
         scale,
       });
-      if (!matrix) return;
+      if (!matrix || gl.isContextLost()) {
+        this.localFromClip = null;
+        setArunDrawn(this.map, false);
+        return;
+      }
       this.camera.projectionMatrix = matrix;
+      (this.localFromClip ??= new THREE.Matrix4()).copy(matrix).invert();
       const canvas = this.map.getCanvas();
       if (canvas.width !== this.renderer.domElement.width || canvas.height !== this.renderer.domElement.height) {
         this.renderer.setSize(canvas.width, canvas.height, false);
       }
       this.renderer.resetState();
-      this.renderer.render(this.scene, this.camera);
+      try {
+        this.renderer.render(this.scene, this.camera);
+      } catch (error) {
+        setArunDrawn(this.map, false);
+        this.localFromClip = null;
+        console.warn("Monument drawings could not render; original buildings retained.", error);
+        return;
+      }
+      setArunDrawn(this.map, true);
       if (!this.announced) {
         this.announced = true;
         const payload = {
@@ -246,6 +323,7 @@ function createLayer(THREE, map, models, detail) {
       }
     },
     onRemove() {
+      setArunDrawn(this.map, false);
       if (this.scene) {
         const materials = new Set();
         this.scene.traverse((obj) => {
@@ -262,7 +340,7 @@ function createLayer(THREE, map, models, detail) {
   return layer;
 }
 
-function place(positions, east, south, yaw) {
+function place(positions, east, south, yaw, scale) {
   const out = new Float32Array(positions.length);
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
@@ -272,9 +350,9 @@ function place(positions, east, south, yaw) {
     const z = positions[i + 2];
     const xr = x * c - z * s;
     const zr = x * s + z * c;
-    out[i] = east + xr;
-    out[i + 1] = y;
-    out[i + 2] = south + zr;
+    out[i] = east + xr * scale;
+    out[i + 1] = y * scale;
+    out[i + 2] = south + zr * scale;
   }
   return out;
 }

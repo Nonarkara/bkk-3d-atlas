@@ -33,6 +33,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - run: npm run check:slop
       - name: Verify flood observation integrity and existing atlas features
         run: npm run test:flood && npm run typecheck && npm run verify
       # Cron first, then the request Worker. Reversing that drops the
