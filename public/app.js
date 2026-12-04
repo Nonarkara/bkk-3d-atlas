@@ -52,9 +52,9 @@ import {
 
 import { installHiiHistory, HII_HISTORY_LAYER } from './hii-history.js';
 import { placeBriefing, nearestCameras, nearbyRoadReports, locationEvidenceRows } from './place-briefing.js?v=nearby-1';
-import { installTrafficPilot } from './traffic-vision.js?v=bkk-atlas-20261125-1795602709-3ce5b4f';
+import { installTrafficPilot } from './traffic-vision.js?v=bkk-atlas-20261204-1796391027-65aa0c7';
 // Written by scripts/stamp-build-id.mjs at release; "dev" means an unreleased tree.
-const ATLAS_BUILD = "bkk-atlas-20261125-1795602709-3ce5b4f";
+const ATLAS_BUILD = "bkk-atlas-20261204-1796391027-65aa0c7";
 
 const OPENFREEMAP_DARK_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const ESRI_IMAGERY_TILES = [
