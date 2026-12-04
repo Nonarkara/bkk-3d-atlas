@@ -185,7 +185,6 @@ export function installHook(target, log, dry) {
  * anything new is.
  */
 export function adoptHook(target, log, dry) {
-  let hooksDir;
   try {
     const custom = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: target, encoding: "utf8" }).trim();
     if (custom) { log.push("hook: skipped (core.hooksPath is set)"); return; }
@@ -258,6 +257,82 @@ export function init(target = ".", { update = false, append = true, hook = true,
 }
 
 /**
+ * THE VENDOR IS NOT THE PRODUCT'S CODE.
+ *
+ * A repository that adopts the law gains a folder of somebody else's code: the
+ * instrument, the skills, the templates. Its own linter then reads that folder
+ * and reports somebody else's style choices as its own -- and a linter that
+ * fails on vendored code is a linter that gets switched off.
+ *
+ * So the vendor is excluded from the tools that read the tree: oxlint's
+ * ignorePatterns, ESLint's global ignores (flat or legacy), and the
+ * TypeScript exclude list. Each is edited in place, in the repository's own
+ * format, and only if the file is there.
+ */
+export function quietenVendor(target, log, dry) {
+  const IGNORE = ".non-slop/";
+  // oxlint
+  const ox = path.join(target, ".oxlintrc.json");
+  if (fs.existsSync(ox)) {
+    try {
+      const j = JSON.parse(fs.readFileSync(ox, "utf8"));
+      const list = Array.isArray(j.ignorePatterns) ? j.ignorePatterns : [];
+      if (!list.includes(IGNORE)) {
+        j.ignorePatterns = [...list, IGNORE];
+        if (!dry) fs.writeFileSync(ox, JSON.stringify(j, null, 2) + "\n");
+        log.push(".oxlintrc.json: the vendor is ignored");
+      }
+    } catch { log.push(".oxlintrc.json: skipped (it does not parse)"); }
+  }
+  // ESLint, legacy shape
+  for (const rel of [".eslintrc.json", ".eslintrc.cjs"]) {
+    const f = path.join(target, rel);
+    if (!fs.existsSync(f)) continue;
+    try {
+      const j = JSON.parse(fs.readFileSync(f, "utf8"));
+      const list = Array.isArray(j.ignorePatterns) ? j.ignorePatterns : [];
+      if (!list.includes(IGNORE)) {
+        j.ignorePatterns = [...list, IGNORE];
+        if (!dry) fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n");
+        log.push(`${rel}: the vendor is ignored`);
+      }
+    } catch { log.push(`${rel}: skipped (it does not parse)`); }
+  }
+  // ESLint, flat shape: the ignores live in an array or a globalIgnores call.
+  for (const rel of ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs"]) {
+    const f = path.join(target, rel);
+    if (!fs.existsSync(f)) continue;
+    const text = fs.readFileSync(f, "utf8");
+    if (text.includes(IGNORE) || text.includes(".non-slop")) { log.push(`${rel}: the vendor is already ignored`); continue; }
+    // globalIgnores([ ... ]) -- the array of ignore patterns
+    const gi = /globalIgnores\(\s*\[/.exec(text);
+    // { ignores: [ ... ] } -- the flat-config form
+    const oi = /ignores\s*:\s*\[/.exec(text);
+    const at = gi ? gi.index + gi[0].length : oi ? oi.index + oi[0].length : -1;
+    if (at < 0) { log.push(`${rel}: skipped (no ignore list to add to)`); continue; }
+    const next = text.slice(0, at) + (text[at] === "[" ? "" : "") + `"${IGNORE}", ` + text.slice(at);
+    if (!dry) fs.writeFileSync(f, next);
+    log.push(`${rel}: the vendor is ignored`);
+  }
+  // TypeScript
+  const ts = path.join(target, "tsconfig.json");
+  if (fs.existsSync(ts)) {
+    const text = fs.readFileSync(ts, "utf8");
+    if (!/".non-slop/.test(text)) {
+      try {
+        const j = JSON.parse(text);
+        const ex = Array.isArray(j.exclude) ? j.exclude : [];
+        if (!ex.includes(".non-slop")) {
+          j.exclude = [...ex, ".non-slop"];
+          if (!dry) fs.writeFileSync(ts, JSON.stringify(j, null, 2) + "\n");
+          log.push("tsconfig.json: the vendor is excluded");
+        }
+      } catch { log.push("tsconfig.json: skipped (it does not parse)"); }
+    }
+  }
+}
+
+/**
  * ADOPT: the law, in a repository that already has a history.
  *
  * init gives a repository the rules, the instrument and a STYLE.md to fill
@@ -292,6 +367,13 @@ export async function adopt(target = ".", { update = false, append = true, hook 
   if (!previous.length) {
     entries = current;
     log.push(`backlog: ${entries.length} finding(s) recorded as work to do (${BASELINE_FILE})`);
+  } else if (!refresh) {
+    // The queue exists and nobody asked to move it. A second adoption must not
+    // quietly reshape it: the work queue is the owner's list, and it changes
+    // when a finding is fixed (--refresh) or when the owner says so.
+    entries = previous;
+    const fresh = current.filter((e) => !previous.some((p) => p.key === e.key));
+    log.push(`backlog: ${entries.length} entr(ies) left as they are (--refresh shrinks it: a finding that no longer fires has been fixed)` + (fresh.length ? `, ${fresh.length} new finding(s) not absorbed — they fail until they are dealt with` : ""));
   } else {
     // Shrink only. A finding that has appeared since the adoption stays a
     // failure: the queue is for what was already there.
@@ -307,6 +389,7 @@ export async function adopt(target = ".", { update = false, append = true, hook 
     entries,
   }, null, 2) + "\n");
   wireCheck(t, log, dry);
+  quietenVendor(t, log, dry);
   if (hook) adoptHook(t, log, dry);
   log.push(`next: fill in STYLE.md with this product's own choices (type, colour, voice) — a name needs an owner, a reason, an anchor and an expiry.`);
   return log;

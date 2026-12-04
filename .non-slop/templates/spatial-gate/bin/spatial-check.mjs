@@ -684,7 +684,7 @@ function takeResults(req, res) {
     let payload = null;
     try {
       payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    } catch (e) {
+    } catch {
       payload = { error: "the harness posted something that is not JSON" };
     }
     if (payload && payload.progress) {
@@ -1964,7 +1964,7 @@ if (UPDATE) {  // A reason for a decision that is no longer there is not recorde
         `  "the section break before the guide" is a reason; "the grid put it there" is\n` +
         `  not — in the "reasons" block of the baseline, and run the gate again.\n`,
     );
-    for (const [k, v] of needReason) {
+    for (const v of needReason.values()) {
       console.error(`  ✗ ${v.kind} ${v.sel} — ${v.detail}  (first seen at ${v.at})`);
     }
     process.exit(1);
@@ -2032,7 +2032,6 @@ if (REPORT) {
   }
   console.log(`\n${decisions.size} distinct decision(s) measured:`);
   for (const [k, d] of decisions) {
-    const why = reasons[k];
     const mark = hasReasonKey(k) ? "✓" : "?";
     console.log(
       `  ${mark} ${d.kind.padEnd(10)} ${d.sel.padEnd(44)} seen ${String(d.seen).padStart(3)}x  ${d.detail.slice(0, 70)}`,

@@ -5,7 +5,7 @@ const nodeMajor = Number(process.versions.node.split(".")[0]);
 if (!(nodeMajor >= 18)) { console.error(`non-slop needs Node 18+ (this is ${process.version}). https://nodejs.org`); process.exit(1); }
 import fs from "node:fs";
 import path from "node:path";
-import { scanTarget, formatText, verdict, readBaseline } from "../lib/scan.mjs";
+import { scanTarget, formatText, readBaseline } from "../lib/scan.mjs";
 import { RULES } from "../lib/rules.mjs";
 import { SEV_ORDER } from "../lib/rules.mjs";
 

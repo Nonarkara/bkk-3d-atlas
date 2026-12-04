@@ -222,9 +222,9 @@ export function inPageMetrics() {
   // neon glow + big-number tiles + dark theme
   let glow = 0, bigNum = 0;
   for (const b of boxes) { const sh = b.cs.boxShadow || ''; const m = sh.match(/rgba?\([^)]+\)/g) || []; if (m.some(c => { const q = parseC(c); if (!q) return false; const [, s2, l2] = hsl(q); return s2 > .5 && l2 > .3 && q[3] > .2; }) && /\d+px\s+\d+px\s+([1-9]\d|[4-9])px/.test(sh)) glow++; }
-  for (const e of document.querySelectorAll('body *')) { if (e.children.length) continue; const t = (e.textContent || '').trim(); if (!/^[\d.,%+\-]{1,7}$/.test(t)) continue; const r = e.getBoundingClientRect(); if (r.top > VH * 2 || r.width === 0 || inMap(e)) continue; if (parseFloat(getComputedStyle(e).fontSize) >= 26) bigNum++; }
+  for (const e of document.querySelectorAll('body *')) { if (e.children.length) continue; const t = (e.textContent || '').trim(); if (!/^[\d.,%+-]{1,7}$/.test(t)) continue; const r = e.getBoundingClientRect(); if (r.top > VH * 2 || r.width === 0 || inMap(e)) continue; if (parseFloat(getComputedStyle(e).fontSize) >= 26) bigNum++; }
   out.neonGlow = glow; out.bigNumbers = bigNum;
-  { let inBox = 0, tot = 0; for (const [el, b] of info) {} const w3 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t, c = 0;
+  { let inBox = 0, tot = 0; const w3 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t, c = 0;
     while ((t = w3.nextNode()) && c < 4000) { const tx = t.textContent.trim(); const pe = t.parentElement; if (!tx || !pe || inMap(pe) || pe.closest('script,style')) continue; const r = pe.getBoundingClientRect(); if (r.top > VH || r.bottom < 0 || r.width === 0) continue; c++; tot += tx.length;
       let q = pe, boxed = false; for (let d = 0; q && d < 12; d++, q = q.parentElement) { const b = info.get(q); if (b && b.r.width * b.r.height < VA * 0.35) { boxed = true; break; } } if (boxed) inBox += tx.length; }
     out.boxedTextShare = tot ? +(inBox / tot).toFixed(2) : 0; }

@@ -650,7 +650,7 @@
           var onTop = null;
           try {
             onTop = d.elementFromPoint(px, py);
-          } catch (e) {
+          } catch {
             onTop = null;
           }
           if (!onTop) continue;
