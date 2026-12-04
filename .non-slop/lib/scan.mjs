@@ -85,12 +85,19 @@ export function fileCtx(abs, base, text) {
   return { rel, abs, kind: KIND[ext] || "markup", text: code, raw: text, size: text.length };
 }
 
-export function runRules(files, style) {
+export function runRules(files, style, { skipProject = false } = {}) {
   const styleFor = typeof style === "function" ? style : () => style;
   const proj = { files, css: files.filter((f) => f.kind === "css" || /<style/i.test(f.text)), fontFiles: files.filter((f) => FONT.test(f.rel)).map((f) => path.basename(f.rel).toLowerCase().replace(/[-_ ](regular|bold|italic|light|medium|semibold|variable|vf|latin|thai|\d+).*$/, "").replace(/[-_]/g, "")) };
   const inl = new Map(files.map((f) => [f.rel, inlineAllows(f.raw ?? f.text)]));
   const findings = [];
   for (const r of RULES) {
+    // A rule about the WHOLE project cannot be judged from a part of it. The
+    // pre-commit hook scans only the staged files, and "there is no
+    // reduced-motion path anywhere" is a question about every file: asked of
+    // a part, it answers wrongly, and the answer would block a commit for a
+    // finding that is not there. So those rules are not judged on a part of
+    // the project, and the note says which were left out.
+    if (skipProject && r.scope === "project") continue;
     const raw = [];
     if (r.project) { try { for (const h of r.project(proj)) raw.push(h); } catch (e) { if (process.env.NON_SLOP_DEBUG) console.error(r.id, e); } }
     else for (const f of files) { if (!r.kinds.includes(f.kind)) continue; try { for (const h of r.file(f)) raw.push({ rel: f.rel, ...h }); } catch (e) { if (process.env.NON_SLOP_DEBUG) console.error(r.id, f.rel, e); } }
@@ -162,7 +169,11 @@ export async function scanTarget(target, opts = {}) {
   for (const s of byRel.values()) { if (s && !seenStyle.has(s)) { seenStyle.add(s); used.push(s); } }
   const style = mergeStyles(used.length ? used : [styles.summary]);
   // The verdict always weighs every rule; --min only trims what is listed.
-  const all = runRules(files, (rel) => byRel.get(rel) || styles.summary);
+  const all = runRules(files, (rel) => byRel.get(rel) || styles.summary, { skipProject: !!opts.staged });
+  if (opts.staged) {
+    const n = RULES.filter((r) => r.scope === "project").length;
+    if (n) note.push(`${n} project-wide rule(s) were not judged: the staged files are not the whole project`);
+  }
   const marked = applyBaseline(all, opts.baseline);
   const min = opts.min || "P2";
   const findings = marked.filter((f) => SEV_ORDER[f.sev] <= SEV_ORDER[min]);
