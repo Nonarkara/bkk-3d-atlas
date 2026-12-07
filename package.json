@@ -31,10 +31,10 @@
     "check": "npm run check:slop"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261113.1",
+    "@cloudflare/workers-types": "5.20261202.1",
     "three": "0.187.0",
-    "typescript": "6.0.3",
-    "wrangler": "4.161.0"
+    "typescript": "7.0.2",
+    "wrangler": "4.171.0"
   },
   "dependencies": {
     "pmtiles": "^4.5.0"
